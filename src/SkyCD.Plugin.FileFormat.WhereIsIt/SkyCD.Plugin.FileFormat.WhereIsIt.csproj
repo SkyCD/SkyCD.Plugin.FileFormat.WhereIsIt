@@ -11,7 +11,7 @@
         <AssemblyTitle>Where Is It? XML Report</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.2</Version>
+        <Version>0.1.3</Version>
         <PackageId>SkyCD.Plugin.FileFormat.WhereIsIt</PackageId>
         <Description>Import Where Is It? XML reports.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
