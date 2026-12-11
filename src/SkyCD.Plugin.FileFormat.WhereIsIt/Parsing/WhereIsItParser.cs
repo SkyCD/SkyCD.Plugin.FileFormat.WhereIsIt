@@ -49,7 +49,7 @@ public static class WhereIsItParser
         }
         catch (Exception exception) when (exception is XmlException or IOException or NotSupportedException or ArgumentException)
         {
-            throw new WhereIsItMalformedDocumentException(exception.Message, exception);
+            throw new WhereIsItXmlParseException(exception);
         }
     }
 
@@ -80,14 +80,12 @@ public static class WhereIsItParser
                 case XmlNodeType.Element:
                     if (reader.Depth > MaxDepth)
                     {
-                        throw new WhereIsItMalformedDocumentException(
-                            $"Where Is It? XML report nesting exceeds the maximum supported depth of {MaxDepth}.");
+                        throw new WhereIsItDepthLimitException(MaxDepth);
                     }
 
                     if (items.Count >= MaxItems)
                     {
-                        throw new WhereIsItMalformedDocumentException(
-                            $"Where Is It? XML report exceeds the maximum supported item count of {MaxItems}.");
+                        throw new WhereIsItItemLimitException(MaxItems);
                     }
 
                     if (!rootSeen)
@@ -106,15 +104,14 @@ public static class WhereIsItParser
                     {
                         if (inItem)
                         {
-                            throw new WhereIsItMalformedDocumentException("Nested ITEM elements are not supported.");
+                            throw new WhereIsItNestedItemException();
                         }
 
                         rawItemType = ReadItemType(reader);
                         kind = WhereIsItElementNames.ClassifyItemType(rawItemType);
                         if (kind == WhereIsItElementKind.Disk)
                         {
-                            throw new WhereIsItMalformedDocumentException(
-                                $"incompatible kind of report: disk-level ITEM entries are not importable (ItemType=\"{rawItemType}\").");
+                            throw new WhereIsItDiskLevelItemException(rawItemType);
                         }
 
                         inItem = true;
@@ -198,7 +195,7 @@ public static class WhereIsItParser
 
         if (!rootSeen)
         {
-            throw new WhereIsItMalformedDocumentException("XML document has no report root element.");
+            throw new WhereIsItMissingReportRootException();
         }
 
         if (items.TrueForAll(static item => item is null))
