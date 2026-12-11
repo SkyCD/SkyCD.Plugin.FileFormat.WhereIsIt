@@ -1,5 +1,8 @@
 using System;
 using System.IO;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using SkyCD.SDK.Capabilities.Catalog;
 using System.Threading;
 using System.Threading.Tasks;
 using SkyCD.SDK.Capabilities.FileFormats;
@@ -12,7 +15,7 @@ namespace SkyCD.Plugin.FileFormat.WhereIsIt;
 /// <summary>
 /// File format capability plugin for importing Where Is It? XML reports (read-only).
 /// </summary>
-public sealed class WhereIsItPlugin : IFileFormatPluginCapability, IContentAwareFileFormatCapability
+public sealed class WhereIsItPlugin : IFileReader, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -52,65 +55,41 @@ public sealed class WhereIsItPlugin : IFileFormatPluginCapability, IContentAware
         }
     }
 
-    public async Task<FileFormatReadResult> ReadAsync(
-        FileFormatReadRequest request,
-        CancellationToken cancellationToken = default)
+    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
     {
-        try
-        {
-            var initialPosition = request.Source.CanSeek ? request.Source.Position : -1;
-            try
-            {
-                if (request.Source.CanSeek && !WhereIsItRecognizer.IsWhereIsItXml(request.Source))
-                {
-                    throw new WhereIsItUnsupportedSchemaException();
-                }
-            }
-            finally
-            {
-                if (initialPosition >= 0 && request.Source.CanSeek)
-                {
-                    request.Source.Position = initialPosition;
-                }
-            }
-
-            request.Progress?.Report(10);
-            var parseResult = await Task.Run(
-                () => WhereIsItParser.Parse(request.Source, cancellationToken), cancellationToken);
-            request.Progress?.Report(50);
-
-            var document = WhereIsItHierarchyBuilder.Compose(parseResult);
-            request.Progress?.Report(100);
-
-            return new FileFormatReadResult
-            {
-                Success = true,
-                Payload = document
-            };
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            return new FileFormatReadResult
-            {
-                Success = false,
-                Error = exception.Message
-            };
-        }
+        var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
+        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken), metadata.AsReadOnly());
     }
 
-    public Task<FileFormatWriteResult> WriteAsync(
-        FileFormatWriteRequest request,
-        CancellationToken cancellationToken = default)
+    private async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(string path,
+        Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return Task.FromResult(new FileFormatWriteResult
+        await using var source = File.OpenRead(path);
+        if (!CanHandleContent(source))
         {
-            Success = false,
-            Error = "Where Is It? XML report import is read-only. Export to another format instead."
-        });
+            throw new WhereIsItUnsupportedSchemaException();
+        }
+
+        var document = await Task.Run(() => WhereIsItHierarchyBuilder.Compose(
+            WhereIsItParser.Parse(source, cancellationToken)), cancellationToken).ConfigureAwait(false);
+        foreach (var row in document.Rows)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            yield return new CatalogRecord((string)row["id"]!, (string)row["name"]!, row["type"] switch
+            {
+                "media" => CatalogRecordKind.Media,
+                "folder" => CatalogRecordKind.Folder,
+                _ => CatalogRecordKind.File
+            })
+            {
+                ParentId = (string?)row["parentId"],
+                Size = (long)row["size"]!,
+                ChildrenCount = (long)row["childrenCount"]!,
+                Properties = (Dictionary<string, object?>)row["properties"]!
+            };
+        }
+
+        metadata["importSummary"] = document.Summary;
     }
 }

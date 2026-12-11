@@ -1,0 +1,14 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        where_is_it:
+          exceptions:
+            where_is_it_depth_limit_exception: "Ataskaita viršija didžiausią {0} lygių hierarchijos gylį."
+            where_is_it_disk_level_item_exception: "Ataskaitoje yra nepalaikomas disko lygio elementas (ItemType {0})."
+            where_is_it_empty_report_exception: "„Where Is It?“ ataskaitoje nėra katalogo įrašų."
+            where_is_it_item_limit_exception: "Ataskaita viršija {0} elementų ribą."
+            where_is_it_missing_report_root_exception: "XML dokumente nėra ataskaitos šakninio elemento."
+            where_is_it_nested_item_exception: "Ataskaitoje yra nepalaikomų įdėtųjų ITEM elementų."
+            where_is_it_unsupported_schema_exception: "Šis XML failas nėra palaikoma „Where Is It?“ ataskaita."
+            where_is_it_xml_parse_exception: "Nepavyko perskaityti „Where Is It?“ ataskaitos XML duomenų."

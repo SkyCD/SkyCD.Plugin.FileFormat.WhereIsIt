@@ -1,3 +1,7 @@
+using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.Plugin.FileFormat.WhereIsIt.Exceptions;
+using SkyCD.Plugin.FileFormat.WhereIsIt.Import;
+using SkyCD.Plugin.FileFormat.WhereIsIt.Parsing;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,19 +21,26 @@ public class WhereIsItImportTests
     private static string FixturePath(string name) =>
         Path.Combine(AppContext.BaseDirectory, "Fixtures", "WhereIsIt", name);
 
-    private static async Task<WhereIsItReportDocument> ReadAsync(string name)
-    {
-        var service = new WhereIsItPlugin();
-        await using var source = File.OpenRead(FixturePath(name));
-        var result = await service.ReadAsync(new FileFormatReadRequest
+    private static Task<WhereIsItReportDocument> ReadAsync(string name) =>
+        Task.Run(() =>
         {
-            FormatId = "whereisit-xml-report",
-            Source = source,
-            FileName = name
+            using var source = File.OpenRead(FixturePath(name));
+            return WhereIsItHierarchyBuilder.Compose(WhereIsItParser.Parse(source, CancellationToken.None));
         });
 
-        Assert.True(result.Success, $"Import failed: {result.Error}");
-        return Assert.IsType<WhereIsItReportDocument>(result.Payload);
+    [Fact]
+    public async Task CurrentReaderContractPreservesHierarchyAndSummary()
+    {
+        IFileReader plugin = new WhereIsItPlugin();
+        var result = plugin.ReadAsync(FixturePath("complete.xml"));
+        var records = await result.Records.ToArrayAsync();
+        var expected = await ReadAsync("complete.xml");
+        Assert.Equal(expected.Count, records.Length);
+        Assert.Contains(records, record => record.Kind == CatalogRecordKind.Media);
+        var ids = records.Select(record => record.Id).ToHashSet(StringComparer.Ordinal);
+        Assert.All(records.Where(record => record.ParentId is not null), record =>
+            Assert.Contains(Assert.IsType<string>(record.ParentId), ids));
+        Assert.IsType<WhereIsItImportSummary>(result.Metadata["importSummary"]);
     }
 
     private static Dictionary<string, Dictionary<string, object?>> IndexById(WhereIsItReportDocument document)
@@ -144,85 +155,40 @@ public class WhereIsItImportTests
     public async Task DiskKindReport_FailsWithoutPartialPublish()
     {
         var service = new WhereIsItPlugin();
-        await using var source = File.OpenRead(FixturePath("disk-kind.xml"));
-        var result = await service.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "whereisit-xml-report",
-            Source = source,
-            FileName = "disk-kind.xml"
-        });
-
-        Assert.False(result.Success);
-        Assert.Null(result.Payload);
-        Assert.Contains("incompatible kind", result.Error, StringComparison.OrdinalIgnoreCase);
+        await using var records = service.ReadAsync(FixturePath("disk-kind.xml")).Records.GetAsyncEnumerator();
+        await Assert.ThrowsAsync<WhereIsItDiskLevelItemException>(async () => await records.MoveNextAsync());
     }
 
     [Fact]
     public async Task DemoOnlyReport_FailsAsEmpty()
     {
         var service = new WhereIsItPlugin();
-        await using var source = File.OpenRead(FixturePath("demo-only.xml"));
-        var result = await service.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "whereisit-xml-report",
-            Source = source,
-            FileName = "demo-only.xml"
-        });
-
-        Assert.False(result.Success);
-        Assert.Null(result.Payload);
-        Assert.Contains("no catalog entries", result.Error, StringComparison.OrdinalIgnoreCase);
+        await using var records = service.ReadAsync(FixturePath("demo-only.xml")).Records.GetAsyncEnumerator();
+        await Assert.ThrowsAsync<WhereIsItEmptyReportException>(async () => await records.MoveNextAsync());
     }
 
     [Fact]
     public async Task MalformedXml_FailsWithMalformedDiagnostic()
     {
         var service = new WhereIsItPlugin();
-        await using var source = File.OpenRead(FixturePath("malformed.xml"));
-        var result = await service.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "whereisit-xml-report",
-            Source = source,
-            FileName = "malformed.xml"
-        });
-
-        Assert.False(result.Success);
-        Assert.Null(result.Payload);
-        Assert.Contains("malformed", result.Error, StringComparison.OrdinalIgnoreCase);
+        await using var records = service.ReadAsync(FixturePath("malformed.xml")).Records.GetAsyncEnumerator();
+        await Assert.ThrowsAsync<WhereIsItXmlParseException>(async () => await records.MoveNextAsync());
     }
 
     [Fact]
     public async Task EmptyReport_ReturnsEmptyDiagnostic()
     {
         var service = new WhereIsItPlugin();
-        await using var source = File.OpenRead(FixturePath("empty.xml"));
-        var result = await service.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "whereisit-xml-report",
-            Source = source,
-            FileName = "empty.xml"
-        });
-
-        Assert.False(result.Success);
-        Assert.Null(result.Payload);
-        Assert.Contains("no catalog entries", result.Error, StringComparison.OrdinalIgnoreCase);
+        await using var records = service.ReadAsync(FixturePath("empty.xml")).Records.GetAsyncEnumerator();
+        await Assert.ThrowsAsync<WhereIsItEmptyReportException>(async () => await records.MoveNextAsync());
     }
 
     [Fact]
     public async Task WrongRoot_ReturnsUnsupportedDiagnostic()
     {
         var service = new WhereIsItPlugin();
-        await using var source = File.OpenRead(FixturePath("wrong-root.xml"));
-        var result = await service.ReadAsync(new FileFormatReadRequest
-        {
-            FormatId = "whereisit-xml-report",
-            Source = source,
-            FileName = "wrong-root.xml"
-        });
-
-        Assert.False(result.Success);
-        Assert.Null(result.Payload);
-        Assert.Contains("not a Where Is It", result.Error, StringComparison.OrdinalIgnoreCase);
+        await using var records = service.ReadAsync(FixturePath("wrong-root.xml")).Records.GetAsyncEnumerator();
+        await Assert.ThrowsAsync<WhereIsItUnsupportedSchemaException>(async () => await records.MoveNextAsync());
     }
 
     [Fact]
@@ -263,18 +229,11 @@ public class WhereIsItImportTests
     public async Task CancelledImport_ThrowsOperationCanceled()
     {
         var service = new WhereIsItPlugin();
-        await using var source = File.OpenRead(FixturePath("complete.xml"));
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => service.ReadAsync(
-            new FileFormatReadRequest
-            {
-                FormatId = "whereisit-xml-report",
-                Source = source,
-                FileName = "complete.xml"
-            },
-            cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
+            await service.ReadAsync(FixturePath("complete.xml"), cancelled.Token).Records.ToArrayAsync());
     }
 
     private sealed class NonSeekableStream(Stream inner) : Stream

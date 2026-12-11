@@ -1,0 +1,14 @@
+exceptions:
+  sky_cd:
+    plugin:
+      file_format:
+        where_is_it:
+          exceptions:
+            where_is_it_depth_limit_exception: "The report exceeds the maximum nesting depth of {0}."
+            where_is_it_disk_level_item_exception: "The report contains an unsupported disk-level item (ItemType {0})."
+            where_is_it_empty_report_exception: "The Where Is It? report contains no catalog entries."
+            where_is_it_item_limit_exception: "The report exceeds the {0} item limit."
+            where_is_it_missing_report_root_exception: "The XML document is missing the report root element."
+            where_is_it_nested_item_exception: "The report contains nested ITEM elements, which are unsupported."
+            where_is_it_unsupported_schema_exception: "This XML file is not a supported Where Is It? report."
+            where_is_it_xml_parse_exception: "The Where Is It? report XML could not be read."
