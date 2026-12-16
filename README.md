@@ -84,7 +84,3 @@ Not supported:
   Packages feed.
 - Build and test: `dotnet build src/SkyCD.Plugin.FileFormat.WhereIsIt -c Release` and
   `dotnet test tests/SkyCD.Plugin.FileFormat.WhereIsIt.Tests -c Release`.
-
-## License
-
-[MIT](LICENSE). Bundled dependencies retain their own licenses.
