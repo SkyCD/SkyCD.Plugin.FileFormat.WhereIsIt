@@ -6,12 +6,12 @@
 
 # Where Is It?
 
-SkyCD can open reports exported by [Where Is It?](https://web.archive.org/web/20160425234032if_/https://www.whereisit-soft.com/),
-an old program for [Windows](https://www.microsoft.com/en-us/windows) that kept a list of every file and folder
-on your hard drives. Export such a list as an XML report (a text file format programs use for structured lists),
-and this plugin lets SkyCD open it as an ordinary catalog: browse the disks, folders and files the report recorded,
-search them, and see the details Where Is It? stored, such as sizes, dates and descriptions. Importing is read-only:
-SkyCD never changes the report file and cannot save this format back.
+SkyCD can open the disk reports exported by [Where Is It?](https://web.archive.org/web/20160425234032if_/https://www.whereisit-soft.com/),
+an old program for [Windows](https://www.microsoft.com/en-us/windows) that listed every file and folder
+on your drives. An exported report is one `.xml` file, a text format programs use for structured lists,
+and this plugin opens it as an ordinary catalog: you browse the disks, folders and files the report
+recorded, search them, and read the details Where Is It? stored, such as sizes, dates and descriptions.
+Importing is read-only: SkyCD never changes the report file and cannot save this format back.
 
 ## Installation
 
@@ -31,35 +31,49 @@ SkyCD never changes the report file and cannot save this format back.
    assembly, because SkyCD provides that one itself.
 3. In **Options → Plugins**, rescan the plugin folder if SkyCD does not pick the plugin up.
 
-## Opening a Where Is It? report
+## Opening a report
 
-1. In Where Is It?, export the disk list as an XML report, for example with the export named
-   "List of all cataloged files and folders on selected disks". Older versions of the program may
-   need a separate report generator; save the result as an `.xml` file, for example `HomeArchive.xml`.
-2. In SkyCD, choose **File → Open…** (`Ctrl+O`) and pick the report file. The file picker lists
-   **Where Is It? XML Report (*.xml)** as a file type.
-3. SkyCD recognizes the report by its contents, so other `.xml` files are never imported by
-   mistake. If the file is not a Where Is It? report, SkyCD says so instead of importing it.
-4. The report opens as a catalog. Each disk in the report becomes a top level entry, and its folders
-   and files appear nested underneath. The plugin adds no settings page and no window of its own.
+Choose **File → Open…** (`Ctrl+O`), set the file type list to **Where Is It? XML Report (*.xml)** or
+**All supported files**, and pick your report file, for example `HomeArchive.xml`. The plugin adds no
+settings page and no window of its own.
 
-## What gets imported
+## What this plugin supports
 
-- **Disks**: each distinct disk name becomes one volume entry, carrying `DiskType`, `DiskNumber`
-  and `DiskLocation` when the report recorded them.
-- **Folders**: built from the recorded backslash paths, with missing intermediate folders created
-  automatically.
-- **Files**: the name plus extension, the recorded size (values above 4 GiB work), and the properties
-  `Date`, `Time`, `Crc32`, `OriginalPath`, `Category`, `Flag` and `Description`, each present only
-  when the report carried it. Dates that SkyCD recognizes also get a normalized `DateNormalized` and
-  `TimeNormalized` property in `yyyy-MM-dd` and `HH:mm:ss` form.
-- **Unknown values**: fields the importer does not know are kept as extra properties, so no recorded
-  information is lost.
-- **Skipping, with reasons**: entries from unregistered demo versions (marked `*** DEMO ***`), entries
-  with missing required fields, and duplicates are skipped and counted in the import notes instead of
-  breaking the import. Reports that record whole disks instead of files are rejected as unsupported.
-- **Merging**: importing another report for a disk name that already exists enriches that volume
-  instead of creating a second copy.
+SkyCD reads the file contents to confirm the file is a Where Is It? report, so unrelated `.xml` files are
+never imported by mistake. Imported from each report:
+
+- **Disks**: one top level entry per disk name the report records, named after the disk, for example
+  `Backup`. Records that name the same disk share that one entry.
+- **Folders**: built from the recorded paths, and intermediate folders are created when a record names
+  only a deeper path.
+- **Files**: named from the recorded name plus extension, and sized in whole bytes, so a file above
+  4 GiB imports with its real size.
+
+**Stored details** on Properties (`Alt+Enter`), each present only when the report carried it:
+
+- A disk entry carries `DiskType`, `DiskNumber` and `DiskLocation`.
+- A file or folder entry carries `OriginalPath` with the path exactly as the report wrote it, plus
+  `Crc32`, `Category`, `Flag`, `Description` and the recorded `Date` and `Time`.
+- When the recorded `Date` or `Time` parses, SkyCD adds a `DateNormalized` property in `yyyy-MM-dd` form
+  and a `TimeNormalized` property in `HH:mm:ss` form. A value that does not parse is kept as written and
+  gets no normalized property.
+- Fields the importer does not know are kept as extra properties named after the element, for example
+  `WhereIsIt.CHECKSUM`, and named in the import notes, so no recorded information is lost.
+
+Not supported:
+
+- **Saving back**: SkyCD cannot write or export this format; the report file is never changed.
+- **Disk level reports**: a report whose records describe whole disks instead of files and folders is
+  refused.
+- **Incomplete records**: a record with no disk name, no path or no name is skipped and counted in the
+  import notes. The same happens to records from an unregistered copy of the program, which carry
+  `*** DEMO ***` placeholder values, and to two records that land on the same name inside one folder.
+- **Reports emptied by skipping**: when every record is skipped, SkyCD reports the report as empty.
+- **Sizes it cannot read**: a size the report leaves out or writes as text becomes `0`.
+- **Nested records**: a record inside another record is refused.
+- **Very large reports**: a report over 1,000,000 records, nested deeper than 256 levels, or longer than
+  268 million characters is refused.
+- **Damaged XML**: a report that cannot be read produces an error instead of a partial catalog.
 
 ## Contributing
 
