@@ -86,7 +86,7 @@ public sealed class WhereIsItPlugin : IFileReader, IContentAwareFileFormatCapabi
                 ParentId = (string?)row["parentId"],
                 Size = (long)row["size"]!,
                 ChildrenCount = (long)row["childrenCount"]!,
-                Properties = (Dictionary<string, object?>)row["properties"]!
+                Properties = new SkyCD.SDK.Properties.PropertiesCollection((Dictionary<string, object?>)row["properties"]!)
             };
         }
 
