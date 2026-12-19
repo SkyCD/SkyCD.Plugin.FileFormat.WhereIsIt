@@ -1,4 +1,6 @@
+using SkyCD.Testing;
 using SkyCD.SDK.Capabilities.Catalog;
+using SkyCD.SDK.Models;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Exceptions;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Import;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Parsing;
@@ -32,15 +34,16 @@ public class WhereIsItImportTests
     public async Task CurrentReaderContractPreservesHierarchyAndSummary()
     {
         IFileReader plugin = new WhereIsItPlugin();
-        var result = plugin.ReadAsync(FixturePath("complete.xml"));
-        var records = await result.Records.ToArrayAsync();
+        using var result = new InMemoryCatalogRepository();
+        await plugin.ReadAsync(FixturePath("complete.xml"), result);
+        var records = await result.Items.GetAll().ToArrayAsync();
         var expected = await ReadAsync("complete.xml");
         Assert.Equal(expected.Count, records.Length);
-        Assert.Contains(records, record => record.Kind == CatalogRecordKind.Media);
+        Assert.Contains(records, record => record.Kind == CatalogItemKind.Media);
         var ids = records.Select(record => record.Id).ToHashSet(StringComparer.Ordinal);
         Assert.All(records.Where(record => record.ParentId is not null), record =>
             Assert.Contains(Assert.IsType<string>(record.ParentId), ids));
-        Assert.IsType<WhereIsItImportSummary>(result.Metadata["importSummary"]);
+        Assert.IsType<WhereIsItImportSummary>(result.Properties["importSummary"]);
     }
 
     private static Dictionary<string, Dictionary<string, object?>> IndexById(WhereIsItReportDocument document)
@@ -155,40 +158,45 @@ public class WhereIsItImportTests
     public async Task DiskKindReport_FailsWithoutPartialPublish()
     {
         var service = new WhereIsItPlugin();
-        await using var records = service.ReadAsync(FixturePath("disk-kind.xml")).Records.GetAsyncEnumerator();
-        await Assert.ThrowsAsync<WhereIsItDiskLevelItemException>(async () => await records.MoveNextAsync());
+        using var catalog = new InMemoryCatalogRepository();
+        await Assert.ThrowsAsync<WhereIsItDiskLevelItemException>(() => service.ReadAsync(FixturePath("disk-kind.xml"), catalog));
+        Assert.Empty(catalog.Items);
     }
 
     [Fact]
     public async Task DemoOnlyReport_FailsAsEmpty()
     {
         var service = new WhereIsItPlugin();
-        await using var records = service.ReadAsync(FixturePath("demo-only.xml")).Records.GetAsyncEnumerator();
-        await Assert.ThrowsAsync<WhereIsItEmptyReportException>(async () => await records.MoveNextAsync());
+        using var catalog = new InMemoryCatalogRepository();
+        await Assert.ThrowsAsync<WhereIsItEmptyReportException>(() => service.ReadAsync(FixturePath("demo-only.xml"), catalog));
+        Assert.Empty(catalog.Items);
     }
 
     [Fact]
     public async Task MalformedXml_FailsWithMalformedDiagnostic()
     {
         var service = new WhereIsItPlugin();
-        await using var records = service.ReadAsync(FixturePath("malformed.xml")).Records.GetAsyncEnumerator();
-        await Assert.ThrowsAsync<WhereIsItXmlParseException>(async () => await records.MoveNextAsync());
+        using var catalog = new InMemoryCatalogRepository();
+        await Assert.ThrowsAsync<WhereIsItXmlParseException>(() => service.ReadAsync(FixturePath("malformed.xml"), catalog));
+        Assert.Empty(catalog.Items);
     }
 
     [Fact]
     public async Task EmptyReport_ReturnsEmptyDiagnostic()
     {
         var service = new WhereIsItPlugin();
-        await using var records = service.ReadAsync(FixturePath("empty.xml")).Records.GetAsyncEnumerator();
-        await Assert.ThrowsAsync<WhereIsItEmptyReportException>(async () => await records.MoveNextAsync());
+        using var catalog = new InMemoryCatalogRepository();
+        await Assert.ThrowsAsync<WhereIsItEmptyReportException>(() => service.ReadAsync(FixturePath("empty.xml"), catalog));
+        Assert.Empty(catalog.Items);
     }
 
     [Fact]
     public async Task WrongRoot_ReturnsUnsupportedDiagnostic()
     {
         var service = new WhereIsItPlugin();
-        await using var records = service.ReadAsync(FixturePath("wrong-root.xml")).Records.GetAsyncEnumerator();
-        await Assert.ThrowsAsync<WhereIsItUnsupportedSchemaException>(async () => await records.MoveNextAsync());
+        using var catalog = new InMemoryCatalogRepository();
+        await Assert.ThrowsAsync<WhereIsItUnsupportedSchemaException>(() => service.ReadAsync(FixturePath("wrong-root.xml"), catalog));
+        Assert.Empty(catalog.Items);
     }
 
     [Fact]
@@ -233,7 +241,7 @@ public class WhereIsItImportTests
         cancelled.Cancel();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(async () =>
-            await service.ReadAsync(FixturePath("complete.xml"), cancelled.Token).Records.ToArrayAsync());
+            await service.ReadAsync(FixturePath("complete.xml"), new InMemoryCatalogRepository(), cancelled.Token));
     }
 
     private sealed class NonSeekableStream(Stream inner) : Stream
