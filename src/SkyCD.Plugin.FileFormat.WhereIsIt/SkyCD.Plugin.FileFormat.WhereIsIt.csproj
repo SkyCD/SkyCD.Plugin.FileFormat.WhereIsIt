@@ -9,12 +9,12 @@
         <Nullable>enable</Nullable>
         <Company>SkyCD</Company>
         <Authors>SkyCD</Authors>
-        <AssemblyTitle>Where Is It? XML Report</AssemblyTitle>
+        <AssemblyTitle>Where Is It? Fileformats (readonly)</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
         <Version>0.1.5</Version>
         <PackageId>SkyCD.Plugin.FileFormat.WhereIsIt</PackageId>
-        <Description>Import Where Is It? XML reports.</Description>
+        <Description>Open Where Is It? XML reports in read-only mode.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>
         <PackageLicenseExpression>MIT</PackageLicenseExpression>
         <PackageProjectUrl>https://github.com/SkyCD/SkyCD.Plugin.FileFormat.WhereIsIt</PackageProjectUrl>
