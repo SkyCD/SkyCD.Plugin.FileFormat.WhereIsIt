@@ -4,21 +4,21 @@
 [![Downloads](https://img.shields.io/github/downloads/SkyCD/SkyCD.Plugin.FileFormat.WhereIsIt/total?style=flat-square)](https://github.com/SkyCD/SkyCD.Plugin.FileFormat.WhereIsIt/releases)
 [![SkyCD v3.0+](https://img.shields.io/badge/SkyCD-v3.0%2B-blue?style=flat-square)](https://github.com/SkyCD/SkyCD/releases)
 
-# Where Is It?
+# Where Is It? Fileformats (readonly)
 
 SkyCD can open the disk reports exported by [Where Is It?](https://web.archive.org/web/20160425234032if_/https://www.whereisit-soft.com/),
 an old program for [Windows](https://www.microsoft.com/en-us/windows) that listed every file and folder
 on your drives. An exported report is one `.xml` file, a text format programs use for structured lists,
 and this plugin opens it as an ordinary catalog: you browse the disks, folders and files the report
 recorded, search them, and read the details Where Is It? stored, such as sizes, dates and descriptions.
-Importing is read-only: SkyCD never changes the report file and cannot save this format back.
+Opening is read-only: SkyCD never changes the report file and cannot save this format back.
 
 ## Installation
 
 ### From the SkyCD marketplace (recommended)
 
 1. Open SkyCD and go to **Options → Plugins**.
-2. Search for "Where Is It?" in the marketplace and choose **Install**.
+2. Search for "Where Is It? Fileformats (readonly)" in the marketplace and choose **Install**.
 3. SkyCD activates the plugin; restart is not required.
 
 ### Manual installation
