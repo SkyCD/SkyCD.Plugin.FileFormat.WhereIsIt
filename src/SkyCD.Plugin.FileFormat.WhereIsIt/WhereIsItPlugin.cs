@@ -1,4 +1,5 @@
 using System;
+using SkyCD.SDK.Models;
 using System.IO;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
@@ -55,13 +56,17 @@ public sealed class WhereIsItPlugin : IFileReader, IContentAwareFileFormatCapabi
         }
     }
 
-    public FileReadResult ReadAsync(string sourcePath, CancellationToken cancellationToken = default)
+    public async Task ReadAsync(string sourcePath, ICatalog catalog, CancellationToken cancellationToken = default)
     {
         var metadata = new Dictionary<string, object?>(StringComparer.Ordinal);
-        return new FileReadResult(ReadRecordsAsync(sourcePath, metadata, cancellationToken), metadata.AsReadOnly());
+        await catalog.Items.ReplaceAsync(ReadRecordsAsync(sourcePath, metadata, cancellationToken), cancellationToken);
+        foreach (var (name, value) in metadata)
+        {
+            catalog.Properties[name] = value;
+        }
     }
 
-    private async IAsyncEnumerable<CatalogRecord> ReadRecordsAsync(string path,
+    private async IAsyncEnumerable<CatalogItem> ReadRecordsAsync(string path,
         Dictionary<string, object?> metadata, [EnumeratorCancellation] CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
@@ -76,11 +81,11 @@ public sealed class WhereIsItPlugin : IFileReader, IContentAwareFileFormatCapabi
         foreach (var row in document.Rows)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            yield return new CatalogRecord((string)row["id"]!, (string)row["name"]!, row["type"] switch
+            yield return new CatalogItem((string)row["id"]!, (string)row["name"]!, row["type"] switch
             {
-                "media" => CatalogRecordKind.Media,
-                "folder" => CatalogRecordKind.Folder,
-                _ => CatalogRecordKind.File
+                "media" => CatalogItemKind.Media,
+                "folder" => CatalogItemKind.Folder,
+                _ => CatalogItemKind.File
             })
             {
                 ParentId = (string?)row["parentId"],
