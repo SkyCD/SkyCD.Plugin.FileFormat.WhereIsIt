@@ -1,6 +1,6 @@
 using SkyCD.Testing;
-using SkyCD.SDK.Capabilities.Catalog;
-using SkyCD.SDK.Models;
+
+using SkyCD.SDK.Database.Catalog.Items;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Exceptions;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Import;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Parsing;
@@ -11,7 +11,7 @@ using System.Linq;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats.Reading;
 using SkyCD.Plugin.FileFormat.WhereIsIt;
 using Xunit;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Models;
@@ -33,7 +33,7 @@ public class WhereIsItImportTests
     [Fact]
     public async Task CurrentReaderContractPreservesHierarchyAndSummary()
     {
-        IFileReader plugin = new WhereIsItPlugin();
+        IFileReaderCapability plugin = new WhereIsItPlugin();
         using var result = new InMemoryCatalogRepository();
         await plugin.ReadAsync(FixturePath("complete.xml"), result);
         var records = await result.Items.GetAll().ToArrayAsync();
