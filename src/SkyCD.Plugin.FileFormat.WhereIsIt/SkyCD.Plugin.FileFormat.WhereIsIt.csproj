@@ -12,7 +12,7 @@
         <AssemblyTitle>Where Is It? Fileformats (readonly)</AssemblyTitle>
     </PropertyGroup>
     <PropertyGroup>
-        <Version>0.1.5</Version>
+        <Version>0.1.6</Version>
         <PackageId>SkyCD.Plugin.FileFormat.WhereIsIt</PackageId>
         <Description>Open Where Is It? XML reports in read-only mode.</Description>
         <PackageReadmeFile>README.md</PackageReadmeFile>

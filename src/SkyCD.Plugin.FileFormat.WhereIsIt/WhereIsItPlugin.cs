@@ -1,12 +1,15 @@
 using System;
-using SkyCD.SDK.Models;
+using SkyCD.SDK.Database.Catalog;
+using SkyCD.SDK.Database.Catalog.Items;
 using System.IO;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
-using SkyCD.SDK.Capabilities.Catalog;
+
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.FileFormats;
+using SkyCD.SDK.FileFormats;
+using SkyCD.SDK.FileFormats.Detection;
+using SkyCD.SDK.FileFormats.Reading;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Exceptions;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Import;
 using SkyCD.Plugin.FileFormat.WhereIsIt.Parsing;
@@ -16,7 +19,7 @@ namespace SkyCD.Plugin.FileFormat.WhereIsIt;
 /// <summary>
 /// File format capability plugin for importing Where Is It? XML reports (read-only).
 /// </summary>
-public sealed class WhereIsItPlugin : IFileReader, IContentAwareFileFormatCapability
+public sealed class WhereIsItPlugin : IFileReaderCapability, IContentAwareFileFormatCapability
 {
     public FileFormatDescriptor SupportedFormat =>
         new(
@@ -91,7 +94,7 @@ public sealed class WhereIsItPlugin : IFileReader, IContentAwareFileFormatCapabi
                 ParentId = (string?)row["parentId"],
                 Size = (long)row["size"]!,
                 ChildrenCount = (long)row["childrenCount"]!,
-                Properties = new SkyCD.SDK.Properties.PropertiesCollection((Dictionary<string, object?>)row["properties"]!)
+                Properties = new SkyCD.SDK.Database.Catalog.Properties.PropertiesCollection((Dictionary<string, object?>)row["properties"]!)
             };
         }
 
